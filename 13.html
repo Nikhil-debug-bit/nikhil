@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Campus Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+  <div class="max-w-4xl mx-auto p-6">
+    <!-- Header -->
+    <h1 class="text-3xl font-bold mb-4 text-center">🎓 Smart Campus Assistant</h1>
+
+    <!-- Login Section -->
+    <div id="loginSection" class="mb-6 p-4 bg-white rounded-xl shadow">
+      <h2 class="text-xl font-semibold mb-2">Student Login</h2>
+      <input id="username" class="border p-2 rounded w-full mb-2" placeholder="Enter username">
+      <input id="password" type="password" class="border p-2 rounded w-full mb-2" placeholder="Enter password">
+      <button onclick="login()" class="bg-blue-500 text-white px-4 py-2 rounded">Login</button>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="hidden">
+      <!-- Language Selector -->
+      <div class="mb-4 flex gap-2 items-center">
+        <label class="font-medium">🌐 Language:</label>
+        <select id="langSelect" onchange="setLang(this.value)" class="border p-2 rounded">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="te">తెలుగు</option>
+        </select>
+      </div>
+
+      <!-- Chat Section -->
+      <div id="chatBox" class="bg-white rounded-xl shadow p-4 h-60 overflow-y-auto mb-4"></div>
+      <div class="flex gap-2 mb-4">
+        <input id="chatInput" class="flex-1 border p-2 rounded" placeholder="Ask me anything...">
+        <button onclick="sendMessage()" class="bg-green-500 text-white px-4 py-2 rounded">Send</button>
+        <button onclick="startVoice()" class="bg-purple-500 text-white px-4 py-2 rounded">🎤</button>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="grid grid-cols-2 gap-4 mb-6">
+        <button onclick="openMap('library')" class="bg-yellow-400 p-3 rounded-lg shadow">📚 Find Library</button>
+        <button onclick="openMap('dining hall')" class="bg-pink-400 p-3 rounded-lg shadow">🍴 Dining Hall</button>
+        <button onclick="showAnalytics()" class="bg-blue-400 p-3 rounded-lg shadow">📊 View Analytics</button>
+        <button onclick="logout()" class="bg-red-500 p-3 rounded-lg shadow">🚪 Logout</button>
+      </div>
+
+      <!-- Analytics Section -->
+      <div id="analyticsSection" class="hidden bg-white rounded-xl shadow p-4">
+        <h2 class="text-xl font-semibold mb-4">📊 Usage Analytics</h2>
+        <canvas id="analyticsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== Login ==========
+    function login(){
+      const u = document.getElementById("username").value;
+      const p = document.getElementById("password").value;
+      if(u && p){ 
+        localStorage.setItem("student", u);
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        addMessage("assistant", Welcome ${u}! Ask me anything about campus.);
+      } else {
+        alert("Enter username & password");
+      }
+    }
+    function logout(){
+      localStorage.removeItem("student");
+      location.reload();
+    }
+
+    // ========== Chat ==========
+    function addMessage(sender, text){
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = sender === "user" ? "text-right my-1" : "text-left my-1";
+      div.innerHTML = <span class="inline-block px-3 py-2 rounded-lg ${sender==="user"?"bg-blue-500 text-white":"bg-gray-200"}">${text}</span>;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage(){
+      const input = document.getElementById("chatInput");
+      const msg = input.value.trim();
+      if(!msg) return;
+      addMessage("user", msg);
+      input.value="";
+      // Mock AI reply
+      setTimeout(()=> addMessage("assistant", mockReply(msg)), 500);
+    }
+
+    // Mock AI fallback
+    function mockReply(q){
+      q=q.toLowerCase();
+      if(q.includes("library")) return "Library is open 8 AM - 9 PM on weekdays.";
+      if(q.includes("dining")) return "Dining hall serves from 7 AM - 10 PM.";
+      if(q.includes("sports")) return "Sports complex open 6 AM - 8 PM.";
+      return "I'm not sure, but I’ll learn more soon!";
+    }
+
+    // ========== Voice ==========
+    let recognition;
+    function startVoice(){
+      if(!('webkitSpeechRecognition' in window)){ alert("Voice not supported"); return; }
+      recognition = new webkitSpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.start();
+      recognition.onresult = function(e){
+        const text = e.results[0][0].transcript;
+        document.getElementById("chatInput").value = text;
+        sendMessage();
+      };
+    }
+
+    // ========== Map ==========
+    function openMap(q){
+      const url = https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q+" campus")};
+      window.open(url, "_blank");
+    }
+
+    // ========== Analytics ==========
+    function showAnalytics(){
+      document.getElementById("analyticsSection").classList.remove("hidden");
+      const ctx = document.getElementById("analyticsChart");
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ["Library", "Dining", "Sports", "Hostel"],
+          datasets: [{
+            label: "Student Queries",
+            data: [12, 19, 7, 5],
+            backgroundColor: ["#fbbf24","#ec4899","#3b82f6","#22c55e"]
+          }]
+        }
+      });
+    }
+
+    // ========== Multi-language ==========
+    const translations = {
+      hi: { "Welcome": "स्वागत है", "Library is open": "लाइब्रेरी खुली है" },
+      te: { "Welcome": "స్వాగతం", "Library is open": "లైబ్రరీ తెరవబడి ఉంది" }
+    };
+    function setLang(lang){
+      addMessage("assistant", "Language switched to "+lang);
+    }
+  </script>
+</body>
+</html>
